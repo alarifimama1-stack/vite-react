@@ -154,11 +154,7 @@ function App() {
               <p>تعرف على قوانين المدينة قبل دخولك.</p>
               <a href="#rules">عرض القوانين ←</a>
             </div>
-            <div className="feature-card" id="support">
-              <h3>الدعم الفني</h3>
-              <p>نحن هنا لمساعدتك وحل مشاكلك.</p>
-              <a href="#support">تواصل معنا ←</a>
-            </div>
+
           </div>
         </section>
       </main>
