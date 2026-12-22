@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import './App.css'
 import { supabase } from './supabase'
+import Admin from './Admin'
 
 type Product = {
   id: number
@@ -84,6 +85,10 @@ function App() {
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
 
+  if (window.location.pathname === '/admin') {
+    return <Admin />
+  }
+
   const filteredProducts = products.filter(product => {
     const matchesCategory = category === 'الكل' || product.category === category
     const matchesSearch = product.name.includes(search)
@@ -149,7 +154,6 @@ function App() {
     setDiscordId('')
     setShowCheckout(false)
     notify('تم إرسال طلبك بنجاح!')
-
   }
 
   return (
