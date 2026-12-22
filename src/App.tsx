@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import './App.css'
+import { supabase } from './supabase'
 
 type Product = {
   id: number
@@ -75,6 +76,10 @@ function App() {
   const [cart, setCart] = useState<Product[]>([])
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [showCart, setShowCart] = useState(false)
+  const [showCheckout, setShowCheckout] = useState(false)
+  const [customerName, setCustomerName] = useState('')
+  const [discordId, setDiscordId] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [category, setCategory] = useState('الكل')
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
@@ -89,7 +94,7 @@ function App() {
 
   const notify = (message: string) => {
     setNotice(message)
-    window.setTimeout(() => setNotice(''), 2500)
+    window.setTimeout(() => setNotice(''), 3500)
   }
 
   const addToCart = (product: Product) => {
@@ -100,6 +105,51 @@ function App() {
 
   const removeFromCart = (index: number) => {
     setCart(current => current.filter((_, i) => i !== index))
+  }
+
+  const submitOrder = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    if (!customerName.trim() || !discordId.trim()) {
+      notify('يرجى تعبئة جميع البيانات')
+      return
+    }
+
+    if (cart.length === 0) {
+      notify('السلة فارغة')
+      return
+    }
+
+    setSubmitting(true)
+
+    const { error } = await supabase.from('orders').insert([
+      {
+        customer_name: customerName.trim(),
+        contact: discordId.trim(),
+        items: cart.map(product => ({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+        })),
+        total,
+        status: 'pending',
+      },
+    ])
+
+    setSubmitting(false)
+
+    if (error) {
+      console.error('Order error:', error)
+      notify('تعذر إرسال الطلب. حاول مرة أخرى.')
+      return
+    }
+
+    setCart([])
+    setCustomerName('')
+    setDiscordId('')
+    setShowCheckout(false)
+    notify('تم إرسال طلبك بنجاح!')
+
   }
 
   return (
@@ -313,16 +363,99 @@ function App() {
               <button
                 className="checkout-button"
                 disabled={cart.length === 0}
-                onClick={() => alert('خدمة الدفع غير مفعّلة حالياً.')}
+                onClick={() => {
+                  setShowCart(false)
+                  setShowCheckout(true)
+                }}
               >
-                إتمام الدفع
+                إتمام الطلب
               </button>
 
-              <small>خدمة الدفع غير مفعّلة حالياً.</small>
+              <small>سيتم إرسال طلبك إلى إدارة VEGA CITY.</small>
             </div>
           </aside>
         </div>
       )}
+
+      {showCheckout && (
+        <div className="modal-overlay" onClick={() => !submitting && setShowCheckout(false)}>
+          <div
+            className="product-modal"
+            onClick={event => event.stopPropagation()}
+            style={{ maxWidth: '450px', width: '90%' }}
+          >
+            <button
+              className="modal-close"
+              onClick={() => setShowCheckout(false)}
+              disabled={submitting}
+            >
+              ✕
+            </button>
+
+            <span className="heading-label">VEGA CITY ORDER</span>
+            <h2>إكمال الطلب</h2>
+            <p>أدخل بياناتك لإرسال الطلب إلى الإدارة.</p>
+
+            <form onSubmit={submitOrder}>
+              <label style={{ display: 'block', textAlign: 'right', margin: '18px 0 7px' }}>
+                الاسم
+              </label>
+              <input
+                type="text"
+                value={customerName}
+                onChange={event => setCustomerName(event.target.value)}
+                placeholder="اكتب اسمك"
+                required
+                disabled={submitting}
+                style={{
+                  width: '100%',
+                  padding: '13px',
+                  borderRadius: '10px',
+                  border: '1px solid #555',
+                  background: '#171721',
+                  color: 'white',
+                  boxSizing: 'border-box',
+                }}
+              />
+
+              <label style={{ display: 'block', textAlign: 'right', margin: '18px 0 7px' }}>
+                آيدي الديسكورد
+              </label>
+              <input
+                type="text"
+                value={discordId}
+                onChange={event => setDiscordId(event.target.value)}
+                placeholder="اكتب Discord ID"
+                required
+                disabled={submitting}
+                style={{
+                  width: '100%',
+                  padding: '13px',
+                  borderRadius: '10px',
+                  border: '1px solid #555',
+                  background: '#171721',
+                  color: 'white',
+                  boxSizing: 'border-box',
+                }}
+              />
+
+              <div style={{ margin: '18px 0', textAlign: 'right' }}>
+                <strong>إجمالي الطلب: {total} ريال</strong>
+              </div>
+
+              <button
+                type="submit"
+                className="modal-add"
+                disabled={submitting}
+                style={{ width: '100%' }}
+              >
+                {submitting ? 'جاري إرسال الطلب...' : 'إرسال الطلب'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
