@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
 type Order = {
-  id: number
+  id: string
   customer_name: string
   contact: string
   items: {
@@ -37,17 +37,18 @@ function Admin() {
     setLoading(false)
   }
 
-  const updateStatus = async (id: number, status: string) => {
+  const updateStatus = async (id: string, status: string) => {
     const { error } = await supabase
       .from('orders')
       .update({ status })
       .eq('id', id)
 
     if (error) {
-      alert('تعذر تحديث حالة الطلب')
+      alert('تعذر تحديث حالة الطلب: ' + error.message)
       return
     }
 
+    alert('تم تحديث حالة الطلب بنجاح')
     loadOrders()
   }
 
@@ -85,7 +86,6 @@ function Admin() {
             marginTop: '15px'
           }}>
             <h3>طلب رقم #{order.id}</h3>
-
             <p>العميل: {order.customer_name}</p>
             <p>ديسكورد: {order.contact}</p>
 
@@ -98,7 +98,6 @@ function Admin() {
             ))}
 
             <h3>الإجمالي: {order.total} ريال</h3>
-
             <p>الحالة: {order.status}</p>
 
             <div style={{
@@ -126,4 +125,3 @@ function Admin() {
 }
 
 export default Admin
-
