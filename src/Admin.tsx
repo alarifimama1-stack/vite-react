@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
@@ -19,6 +18,47 @@ type Order = {
 function Admin() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [sessionReady, setSessionReady] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const [loginLoading, setLoginLoading] = useState(false)
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null)
+      setSessionReady(true)
+    })
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null)
+      }
+    )
+
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setLoginLoading(true)
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    })
+
+    if (error) {
+      alert('فشل تسجيل الدخول: ' + error.message)
+    }
+
+    setLoginLoading(false)
+  }
+
+  const logout = async () => {
+    await supabase.auth.signOut()
+    setOrders([])
+  }
 
   const loadOrders = async () => {
     setLoading(true)
@@ -53,8 +93,71 @@ function Admin() {
   }
 
   useEffect(() => {
-    loadOrders()
-  }, [])
+    if (user) {
+      loadOrders()
+    }
+  }, [user])
+
+  if (!sessionReady) {
+    return <div>جاري التحقق من تسجيل الدخول...</div>
+  }
+
+  if (!user) {
+    return (
+      <div dir="rtl" style={{
+        minHeight: '100vh',
+        background: '#0b0b12',
+        color: 'white',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '20px'
+      }}>
+        <form onSubmit={login} style={{
+          background: '#171722',
+          padding: '30px',
+          borderRadius: '15px',
+          width: '100%',
+          maxWidth: '400px'
+        }}>
+          <h1>☈ VEGA CITY</h1>
+          <h2>تسجيل دخول الإدارة</h2>
+
+          <input
+            type="email"
+            placeholder="البريد الإلكتروني"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+            required
+            style={{
+              width: '100%',
+              padding: '12px',
+              marginBottom: '15px',
+              boxSizing: 'border-box'
+            }}
+          />
+
+          <input
+            type="password"
+            placeholder="كلمة المرور"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            required
+            style={{
+              width: '100%',
+              padding: '12px',
+              marginBottom: '15px',
+              boxSizing: 'border-box'
+            }}
+          />
+
+          <button type="submit" disabled={loginLoading}>
+            {loginLoading ? 'جاري الدخول...' : 'تسجيل الدخول'}
+          </button>
+        </form>
+      </div>
+    )
+  }
 
   return (
     <div dir="rtl" style={{
@@ -66,7 +169,11 @@ function Admin() {
       <h1>لوحة إدارة VEGA CITY</h1>
       <p>إدارة ومتابعة طلبات المتجر</p>
 
-      <button onClick={loadOrders}>
+      <button onClick={logout}>
+        تسجيل الخروج
+      </button>
+
+      <button onClick={loadOrders} style={{ marginRight: '10px' }}>
         تحديث الطلبات ↻
       </button>
 
